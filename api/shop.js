@@ -1,7 +1,7 @@
 export default async function handler(req, res) {
   const KEY = process.env.SUPERCARD_KEY;
   const CODE = process.env.ADMIN_CODE;
-  const BASE = "https://api.supercard.ly/v1";
+  const BASE = "https://backend.supercard1.com/api/reseller/v1";
   const action = req.query.action;
 
   const headers = {
@@ -12,7 +12,7 @@ export default async function handler(req, res) {
 
   try {
     if (action === "categories") {
-      const r = await fetch(BASE + "/categories", { headers });
+      const r = await fetch(BASE + "/products", { headers });
       return res.status(r.status).json(await r.json());
     }
 
