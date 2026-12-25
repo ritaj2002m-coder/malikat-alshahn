@@ -8,6 +8,7 @@
 body{font-family:Arial;background:#12051f;color:#fff;margin:0;padding:20px}
 h1{text-align:center;color:#f5c542}
 .card{background:#24103d;border:1px solid #6d28d9;border-radius:16px;padding:16px;margin:12px 0}
+.card img{width:100%;border-radius:12px}
 button{background:#f5c542;color:#000;border:0;border-radius:12px;padding:12px 18px;font-weight:bold;width:100%;margin-top:10px}
 input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #6d28d9}
 .price{color:#f5c542;font-size:20px;font-weight:bold}
@@ -19,33 +20,37 @@ input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:1
 <div id="app">جاري تحميل المنتجات...</div>
 <script>
 const app=document.getElementById('app');
-let current=null;
+let services=[],current=null,currentName='';
 async function api(action,options={}){
  const r=await fetch('/api/shop?action='+action,options);
  return r.json();
 }
 async function loadCats(){
- const d=await api('categories');
- const list=d.data||d.categories||d||[];
- app.innerHTML='<h2>اختار اللعبة</h2>'+list.map(c=>
- `<div class="card"><h3>${c.name||c.title||c.id}</h3>
- <button onclick="loadProducts('${c.id}')">عرض الباقات</button></div>`).join('');
-}
-async function loadProducts(id){
  app.innerHTML='جاري التحميل...';
- const d=await api('products&category_id='+encodeURIComponent(id));
- const list=d.data||d.products||d||[];
- app.innerHTML='<button onclick="loadCats()">رجوع</button>'+list.map(p=>{
-  const cost=Number(p.price||p.cost||0);
-  const sell=Math.ceil(cost*1.25*2)/2;
-  return `<div class="card"><h3>${p.name||p.title}</h3>
-  <div class="price">${sell} د.ل</div>
-  <button onclick='orderForm(${JSON.stringify(p.id)},${sell})'>اطلب الآن</button></div>`;
- }).join('');
+ const d=await api('categories');
+ services=d.data||[];
+ app.innerHTML='<h2>اختار اللعبة</h2>'+services.map((s,i)=>
+ `<div class="card">${s.image_url?`<img src="${s.image_url}">`:''}
+ <h3>${s.service}</h3><p>${s.category||''}</p>
+ <button onclick="loadProducts(${i})">عرض الباقات</button></div>`).join('');
 }
-function orderForm(id,sell){
- current=id;
- app.innerHTML=`<div class="card"><h3>إتمام الطلب: ${sell} د.ل</h3>
+function loadProducts(i){
+ const s=services[i];
+ let html=`<button onclick="loadCats()">رجوع</button><h2>${s.service}</h2>`;
+ (s.groups||[]).forEach(g=>{
+  html+=`<h3>${g.name||''}</h3>`;
+  (g.products||[]).forEach(p=>{
+   const sell=Number(p.libyana_price||p.price||0);
+   html+=`<div class="card"><h3>${p.name}</h3>
+   <div class="price">${sell} د.ل</div>
+   <button onclick="orderForm(${p.product_id},${sell},'${s.service} - ${p.name}')">اطلب الآن</button></div>`;
+  });
+ });
+ app.innerHTML=html;
+}
+function orderForm(id,sell,name){
+ current=id;currentName=name;
+ app.innerHTML=`<div class="card"><h3>${name}</h3><h3>إتمام الطلب: ${sell} د.ل</h3>
  <p>ادفع أولاً، وبعدها حط كود التأكيد اللي توصلك من المتجر</p>
  <input id="player" placeholder="آيدي اللاعب">
  <input id="code" placeholder="كود تأكيد الدفع">
