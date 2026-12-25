@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ملكة الشحن 👑</title>
+<style>
+body{font-family:Arial;background:#12051f;color:#fff;margin:0;padding:20px}
+h1{text-align:center;color:#f5c542}
+.card{background:#24103d;border:1px solid #6d28d9;border-radius:16px;padding:16px;margin:12px 0}
+button{background:#f5c542;color:#000;border:0;border-radius:12px;padding:12px 18px;font-weight:bold;width:100%;margin-top:10px}
+input{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border-radius:10px;border:1px solid #6d28d9}
+.price{color:#f5c542;font-size:20px;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>👑 ملكة الشحن</h1>
+<p style="text-align:center">شحن فوري بالدينار الليبي</p>
+<div id="app">جاري تحميل المنتجات...</div>
+<script>
+const app=document.getElementById('app');
+let current=null;
+async function api(action,options={}){
+ const r=await fetch('/api/shop?action='+action,options);
+ return r.json();
+}
+async function loadCats(){
+ const d=await api('categories');
+ const list=d.data||d.categories||d||[];
+ app.innerHTML='<h2>اختار اللعبة</h2>'+list.map(c=>
+ `<div class="card"><h3>${c.name||c.title||c.id}</h3>
+ <button onclick="loadProducts('${c.id}')">عرض الباقات</button></div>`).join('');
+}
+async function loadProducts(id){
+ app.innerHTML='جاري التحميل...';
+ const d=await api('products&category_id='+encodeURIComponent(id));
+ const list=d.data||d.products||d||[];
+ app.innerHTML='<button onclick="loadCats()">رجوع</button>'+list.map(p=>{
+  const cost=Number(p.price||p.cost||0);
+  const sell=Math.ceil(cost*1.25*2)/2;
+  return `<div class="card"><h3>${p.name||p.title}</h3>
+  <div class="price">${sell} د.ل</div>
+  <button onclick='orderForm(${JSON.stringify(p.id)},${sell})'>اطلب الآن</button></div>`;
+ }).join('');
+}
+function orderForm(id,sell){
+ current=id;
+ app.innerHTML=`<div class="card"><h3>إتمام الطلب: ${sell} د.ل</h3>
+ <p>ادفع أولاً، وبعدها حط كود التأكيد اللي توصلك من المتجر</p>
+ <input id="player" placeholder="آيدي اللاعب">
+ <input id="code" placeholder="كود تأكيد الدفع">
+ <button onclick="sendOrder()">تأكيد وشحن</button>
+ <button onclick="loadCats()">إلغاء</button><p id="msg"></p></div>`;
+}
+async function sendOrder(){
+ const msg=document.getElementById('msg');
+ msg.textContent='جاري الشحن...';
+ const d=await api('order',{method:'POST',headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({product_id:current,player_id:document.getElementById('player').value,
+ code:document.getElementById('code').value})});
+ msg.textContent=d.message||JSON.stringify(d);
+}
+loadCats();
+</script>
+</body>
+</html>
